@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Twiggy user preferences, delivery address, diet, allergens, and default budget.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string", "description": "User display name (1-80 chars)." },
+        "address": { "type": "string", "description": "Delivery address (0-240 chars)." },
+        "city": {
+          "type": "string",
+          "enum": ["Bengaluru", "Chennai", "Delhi", "Hyderabad", "Mumbai", "Pune"],
+          "description": "Selected delivery city."
+        },
+        "diet": {
+          "type": "string",
+          "enum": ["veg", "jain", "eggetarian", "nonveg"],
+          "description": "Strict dietary guardrail preference."
+        },
+        "allergens": {
+          "type": "array",
+          "description": "Strict allergen blocklist (max 10 items)."
+        },
+        "defaultBudget": {
+          "type": "integer",
+          "description": "Default per-order budget in INR (50-50000)."
+        },
+        "favoriteRestaurantName": {
+          "type": "string",
+          "description": "Optional preferred restaurant name remembered from orders."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "address", "city", "diet", "allergens", "defaultBudget", "createdAt", "updatedAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Persisted dish line item inside the authenticated user's cart.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dishId": { "type": "string" },
+        "restaurantId": { "type": "string" },
+        "restaurantName": { "type": "string" },
+        "dishName": { "type": "string" },
+        "unitPrice": { "type": "integer" },
+        "quantity": { "type": "integer" },
+        "vegType": { "type": "string", "enum": ["veg", "egg", "nonveg"] },
+        "jainFriendly": { "type": "boolean" },
+        "spiceLevel": { "type": "integer" },
+        "prepMinutes": { "type": "integer" },
+        "allergens": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "dishId", "restaurantId", "restaurantName", "dishName", "unitPrice", "quantity", "vegType", "jainFriendly", "spiceLevel", "prepMinutes", "allergens", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Confirmed food order with lifecycle state machine and confirmationId audit record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "restaurantId": { "type": "string" },
+        "restaurantName": { "type": "string" },
+        "confirmationId": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
+        },
+        "deliveryAddress": { "type": "string" },
+        "city": { "type": "string" },
+        "subtotal": { "type": "integer" },
+        "deliveryFee": { "type": "integer" },
+        "total": { "type": "integer" },
+        "etaMinutes": { "type": "integer" },
+        "itemsSummary": { "type": "string" },
+        "itemCount": { "type": "integer" },
+        "items": { "type": "array" },
+        "highValueConfirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "orderNumber", "restaurantId", "restaurantName", "confirmationId", "status", "deliveryAddress", "city", "subtotal", "deliveryFee", "total", "etaMinutes", "itemsSummary", "itemCount", "items", "highValueConfirmed", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persisted Genie conversation message with optional tool-call trace summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant", "system"] },
+        "text": { "type": "string" },
+        "toolTraceSummary": { "type": "string" },
+        "orderIdRef": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "role", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user profile and dietary/allergen guardrails."
+    },
+    "/users/{userId}/cartItems/{dishId}": {
+      "schema": { "$ref": "CartItem" },
+      "description": "Per-user live cart items keyed by dish ID."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "Order" },
+      "description": "Per-user confirmed orders with terminal state locking."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Per-user Genie conversation messages and tool traces."
+    }
+  }
+}
